@@ -20,7 +20,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-s
 .py{font-family:Andika,system-ui,sans-serif}
 header{border-bottom:1px solid var(--line)}
 .top{max-width:1240px;margin:auto;padding:14px max(3vw,16px) 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 28px}
-.brand{font:700 20px/1.2 "Noto Sans SC",sans-serif;padding-bottom:12px}
+.brand{font:700 20px/1.35 "Noto Sans SC",sans-serif;padding-bottom:12px}
+.brand .nb{white-space:nowrap}
 .brand small{display:block;font:400 13px Inter,sans-serif;color:var(--soft)}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{color:var(--soft);text-decoration:none;padding:10px 14px 12px;border-bottom:3px solid transparent;font-weight:500;min-height:44px;display:flex;align-items:center;gap:6px}
@@ -153,13 +154,13 @@ footer{max-width:1240px;margin:auto;padding:0 max(3vw,16px) 28px;font-size:13px;
 </head>
 <body>
 <header><div class="top">
- <div class="brand">语音口语训练平台<small>CHN 101 pronunciation practice</small></div>
- <nav id="tabs"><a href="#lessons">Pinyin/Lesson Practice</a><a href="#oral">Oral Assignments</a><a href="#pinyin">Pinyin Chart</a><a href="#bank">My Word Bank</a><a href="#help">Help</a></nav>
+ <div class="brand">Duke University Chinese Program <span class="nb">语音口语训练平台</span><small>CHN 101 pronunciation practice</small></div>
+ <nav id="tabs"><a href="#lessons">Pinyin/Lesson Practice</a><a href="#oral">Oral Assignments</a><a href="#pinyin">Pinyin Chart</a><a href="#bank">My Word Bank</a><a href="#help">Help</a><a href="#class" id="tabClass" hidden>Class</a></nav><div id="acct"></div>
 </div></header>
 <div class="wrap" id="app"></div>
-<footer>Prototype. Model audio for Pinyin 1 and 2, Lessons 1 to 6 and Lesson 8 is recorded by a teacher. All other model audio is an AI voice generated with <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> (elevenlabs.io), for non-commercial classroom use. "Slow &amp; clear" is the same audio slowed down, with its rises and falls made wider. Your recordings stay in this browser and are never uploaded. Progress and starred words are saved in this browser only for now. Pinyin Chart uses textbook words plus a sample list of common beginner words until the full textbook word list is added.</footer>
+<footer>Prototype. Model audio for Pinyin 1 and 2, Lessons 1 to 6 and Lesson 8 is recorded by a teacher. All other model audio is an AI voice generated with <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> (elevenlabs.io), for non-commercial classroom use. "Slow &amp; clear" is the same audio slowed down, with its rises and falls made wider. Your recordings stay in this browser and are never uploaded. Your progress and starred words are saved to your account. Pinyin Chart uses textbook words plus a sample list of common beginner words until the full textbook word list is added.</footer>
 
-<script src="data.js"></script>
+<link rel="stylesheet" href="cloud.css"><script src="config.js"></script><script src="cloud.js"></script><script src="data.js"></script>
 <script src="art.js"></script>
 <script>
 {
@@ -353,12 +354,12 @@ function bindCx(){
 
 
 /* ===== 本机储存 ===== */
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('cn101-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('cn101-'+k,JSON.stringify(v))}catch{}}};
+const store={get:(k,d)=>cloud.get(k,d),set:(k,v)=>cloud.set(k,v)};
 let practiced=store.get('practiced',{});   // {weekId:{wordId:time}}
 let tries=store.get('tries',{});             // {weekId:录音总次数}
 let bank=store.get('bank',[]);
 let finals=store.get('finals',{});         // {weekId:{at,dur,no}}，最近一次录的 Final reading
-let showMeaning=store.get('meaning',true),showBankCurve=store.get('bankCurve',false),student=store.get('name','');
+let showMeaning=store.get('meaning',true),showBankCurve=store.get('bankCurve',false),student=store.get('name','')||(cloud.user?.role==='student'?cloud.user.id:'');
 let week=store.get('week','py1'),cur=null,view='lessons';
 const mine={};      // 这次打开网页录下的音：{wordId:{url,contour}}，不上传
 const $=id=>document.getElementById(id);
@@ -819,7 +820,7 @@ const HELP=`<div class="help"><h1>Help</h1><p class="msg" style="margin:0">How t
 <li>Record every word in a part at least once. A green box called <b>Practice complete</b> then appears below the word card.</li>
 <li>Type your name in the box.</li>
 <li>Take a screenshot of the whole box and submit it to Canvas.</li></ol>
-<p>Use the same browser until you finish a part. Your progress does not move to another browser or device.</p>
+<p>Use the same browser until you finish a part. Your progress is saved to your account, so you can change browsers or devices.</p>
 <h2>Oral Assignment (for Canvas)</h2><ol>
 <li>Open <b>Oral Assignments</b> and choose a part. The same oral assignment is also at the bottom of each lesson page, and both places share your recordings. You can record at any time, but practicing the words first is a good idea.</li>
 <li>Record yourself reading all the words in order (up to 3 minutes). Your last 5 recordings are kept on the page.</li>
@@ -830,7 +831,7 @@ const HELP=`<div class="help"><h1>Help</h1><p class="msg" style="margin:0">How t
 <li><b>Initials</b> and <b>Finals &amp; syllables</b>: pick a sound to see how the mouth makes it, then practice real words with it.</li>
 <li><b>Tone pairs</b>: two-syllable words for each tone combination, with pitch curves.</li>
 <li><b>Tricky sounds</b>: sounds that are easy to mix up, such as x, sh and s, side by side, with minimal pairs and a short listening check.</li></ul>
-<h2>Your data</h2><p>Your recordings are never uploaded. Your progress and starred words are saved only in this browser, so another browser or device starts fresh.</p></div>`;
+<h2>Your data</h2><p>Your recordings are never uploaded. Your progress and starred words are saved to your account, and your teacher can see them. On a shared computer, sign out when you finish.</p></div>`;
 function bindName(){
  const nm=$('stName');if(nm)nm.oninput=()=>{student=nm.value;store.set('name',student);$('record')?.classList.toggle('noname',!student.trim());if($('recTip'))$('recTip').textContent=recordTip()};
 }
@@ -841,6 +842,7 @@ function render(){
  document.querySelectorAll('#tabs a[href]').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(view==='pinyin')return renderPinyin(app);
  if(view==='help'){app.innerHTML=HELP;return}
+ if(view==='class')return cloud.renderClass(app);
  if(view==='bank'){
   if(!bank.includes(cur))cur=bank[0]??null;
   app.innerHTML=`<h1>My Word Bank</h1><p class="msg" style="margin:0">Words you starred. No deadline, practice as often as you like.</p>
@@ -856,7 +858,7 @@ function render(){
  if(view==='oral'){
   app.innerHTML=`<h1>Oral Assignments</h1><p class="msg" style="margin:0">Practice assignments for Pinyin 1 and 2, and the oral assignment for every lesson. Choose a part, record it, then download the MP3.</p>
   <div class="bar"><div class="seg" role="group" aria-label="Lesson and part">${WEEKS.map(x=>`<button data-w="${x.id}" aria-pressed="${x.id===wk.id}">${esc(x.title)}${finals[x.id]?' <span class="ok" role="img" aria-label="recorded">✓</span>':''}</button>`).join('')}</div></div>
-  <p class="estnote">✓ means you have recorded this part in this browser.</p>
+  <p class="estnote">✓ means you have recorded this part.</p>
   ${finalHtml(wk)}`;
   app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{week=b.dataset.w;store.set('week',week);cur=null;render()});
   bindFinal(wk);bindName();
@@ -888,7 +890,7 @@ const ro=new ResizeObserver(()=>{const w=cur&&byId[cur];if(!w||!$('cModel'))retu
 ro.observe($('app'));
 function route(){
  const [v,sec,sel]=location.hash.slice(1).split('/');
- view=['oral','bank','pinyin','help'].includes(v)?v:'lessons';
+ view=['oral','bank','pinyin','help','class'].includes(v)?v:'lessons';
  if(view==='pinyin'){
   const ns=['initials','finals','tones','contrasts'].includes(sec)?sec:'initials',nsel=sel?decodeURIComponent(sel):null;
   if(ns!==pySec||nsel!==pySel)pyMore=5;
@@ -898,8 +900,10 @@ function route(){
  const work=(pySec!=='tones'&&document.querySelector('#app>.cx,#app>.tip,#app>.art'))||$('pyWork');   // 有發音部位圖就停在圖（和上面的說明），不跳到練習詞
  if(work&&sel&&work.getBoundingClientRect().top>innerHeight*.7)work.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
+cloud.page={WEEKS,byId,partName,finName,fmtTime,fmtWhen,esc,busy:()=>!!rec||document.activeElement?.id==='stName',
+ apply(s){({practiced,tries,finals,bank}=s)},redraw(){if(view!=='class'&&view!=='help')render()}};
 addEventListener('hashchange',route);
-route();
+route();cloud.start();
 }
 </script>
 </body>
