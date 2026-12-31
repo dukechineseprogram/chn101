@@ -95,6 +95,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .linkbtn{border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:10px 6px}
 .seg .ok{color:var(--ok);font-weight:700}
 .final .hint a{color:var(--ink)}
+.demo{display:grid;gap:8px;margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.demo audio{width:100%;height:44px}
 .final .hint{margin:4px 0 0;color:var(--soft)}
 .record{margin:22px auto 0;max-width:560px;border:2px solid var(--ok);border-radius:16px;padding:18px;background:var(--bg)}
 .record h2{margin:0;color:var(--ok);font-size:22px}
@@ -181,11 +182,12 @@ const L5=(...n)=>n.map(x=>typeof x==='number'?'L5-'+String(x).padStart(2,'0'):x)
 const L6=(...n)=>n.map(x=>typeof x==='number'?'L6-'+String(x).padStart(2,'0'):x);
 const L8=(...n)=>n.map(x=>typeof x==='number'?'L8-'+String(x).padStart(2,'0'):x);
 // Pinyin 1、2：不显示汉字，h 栏放老师给的拼音写法，例如 ǒ (wǒ)。assign 是这一课的 Practice Assignment（和学习内容不同）。
+// model 是老师从头念到尾的示范，例如 model:'audio/model/py1.m4a'；没有写就不显示播放器。
 const LY=n=>ITEMS.filter(w=>w.lesson==='LY'+n).map(w=>w.id);
 const WEEKS=[
- {id:'py1',title:'Pinyin 1',sub:'',soon:true,words:LY(1),final:'Read every item below in order, at a natural pace. Pause briefly between items.',
+ {id:'py1',title:'Pinyin 1',sub:'',soon:true,model:'audio/model/py1.m4a',words:LY(1),final:'Read every item below in order, at a natural pace. Pause briefly between items.',
   assign:[['è','hungry','02'],['ǔ (wǔ)','five','07'],['tóu','head','15'],['iào (yào)','want','19'],['iǒu (yǒu)','to have','20'],['nǐ hǎo','hello','A6'],['ā í (ā yí)','aunt','A7'],['è ǘ (è yú)','crocodile','A8']].map(a=>[a[0],a[1],'LY1-'+a[2]])},
- {id:'py2',title:'Pinyin 2',sub:'',soon:true,words:LY(2),final:'Read every item below in order, at a natural pace. Pause briefly between items.',
+ {id:'py2',title:'Pinyin 2',sub:'',soon:true,model:'audio/model/py2.m4a',words:LY(2),final:'Read every item below in order, at a natural pace. Pause briefly between items.',
   assign:[['uèn (wèn)','to ask','03'],['máng','busy','04'],['qī','seven','09'],['jiā','home; house','A4'],['xué','to study','12'],['lǎo shī','teacher','A6'],['míng zi','full name','A7'],['Měi guó rén','American','A8'],['chī fàn','to eat a meal','A9'],['hē shuǐ','to drink water','A10']].map(a=>[a[0],a[1],'LY2-'+a[2]])},
  {id:'w1',title:'Lesson 1 · Part 1',sub:'Greetings',words:[...WORDS.slice(0,13).map(w=>w.id),'L1-25','L1-27','L1-26','L1-28'],final:'Read every word below in order, at a natural pace. Pause briefly between words.'},
  {id:'w2',title:'Lesson 1 · Part 2',sub:'Greetings',words:WORDS.slice(13,24).map(w=>w.id),final:'Read every word below in order, at a natural pace. Pause briefly between words.'},
@@ -525,7 +527,7 @@ async function mp3Blob(s,sr){   // s: Int16Array
  return new Blob(out,{type:'audio/mpeg'});
 }
 let playing=null;
-const stopPlaying=()=>{try{playing?.pause?playing.pause():playing?.stop()}catch{}playing=null};
+const stopPlaying=()=>{$('fModel')?.pause();try{playing?.pause?playing.pause():playing?.stop()}catch{}playing=null};
 const play=url=>{stopPlaying();playing=new Audio(url);playing.play().catch(()=>note('Could not play audio.',1))};
 // 拼音练习的短音档合并在 audio/sprites/ 里（tools/make_sprites.py），播放时切出需要的那一段。
 let SPR=null,actx=null;const sprBuf={};
@@ -647,6 +649,7 @@ function finalHtml(wk){
  return `<section class="final"><h2>${view==='oral'?esc(partName(wk))+(wk.assign?' Practice Assignment':''):finName(wk)}</h2><p>${esc(wk.final)} <b>Please submit your recording on Canvas.</b></p>
  ${n<ids.length?`<p class="hint">${view==='oral'?'<a href="#lessons">Practice the words</a>':'Practice the words'} first, or record now if you are ready. ${n}/${ids.length} practiced.</p>`:''}
  ${n<ids.length||view==='oral'?`<p class="nm">Your account (used in the MP3 file name): ${nameInput()}</p>`:''}
+ ${wk.model?`<div class="demo"><b id="demoT">Listen to your teacher first, then record.</b><audio id="fModel" controls preload="metadata" src="${wk.model}" aria-labelledby="demoT"></audio></div>`:''}
  <div><ol class="asg">${(wk.assign??ids.map(id=>[byId[id].p,byId[id].en,PICS.has(id)?id:'',byId[id].h])).map(([p,en,pic,hz])=>`<li>${show&&pic?`<img src="${picSrc(pic)}" alt="" width="240" height="160" loading="lazy">`:''}${hz?`<b class="hz">${esc(hz)}</b>`:''}<${hz?'i':'b'} class="py">${esc(p)}</${hz?'i':'b'}>${show?`<span>${esc(en)}</span>`:''}</li>`).join('')}</ol>
  <div class="btns recbar">
   <button class="btn rec" id="fRec">● ${l.length?'Record again':'Record'}</button>
@@ -668,6 +671,10 @@ function bindFinal(wk){
   const on=takeAudio&&playing===takeAudio.a&&takeAudio.week===week&&takeAudio.no===+b.dataset.play;
   b.textContent=on?'■ Stop':'▶ Listen';b.setAttribute('aria-label',`${on?'Stop':'Listen to'} recording ${b.dataset.play}`)});
  sync();
+ const md=$('fModel');   // 老师示范：录音时不能放，也不和其他声音一起响
+ if(md){md.onplay=()=>{if(rec){md.pause();fm('Stop recording first.');return}
+   try{playing?.pause?playing.pause():playing?.stop()}catch{}playing=null;sync()};
+  md.onerror=()=>fm('Could not load the model audio. Check your connection and reload the page.')}
  $('fRec').onclick=async()=>{
   if(rec){stopRec();return}
   stopPlaying();sync();
