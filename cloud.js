@@ -80,7 +80,7 @@ function soon(ms=800){clearTimeout(timer);timer=setTimeout(sync,ms)}
 /* ---- 登入、登出 ---- */
 const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function dialog(html){const d=document.createElement('dialog');d.className='acd';d.innerHTML=html;document.body.append(d);d.onclose=()=>d.remove();d.showModal();return d}
-const FORM=`<p class="testnote">Use the account and password your teacher gave you.</p><form><label>Account<input name="id" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="chn101-00" required></label><label>Password<input name="pw" type="password" autocomplete="current-password" autocapitalize="none" required></label><label class="tog"><input type="checkbox" name="see"> Show password</label><p class="msg warn" role="alert"></p><button class="btn rec" data-go>Sign in</button></form><p class="testnote">Forgot your password? Ask your teacher.</p>`;
+const FORM=`<p class="testnote">Use the account and password your teacher gave you.</p><form><label>Account<input name="id" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="chn101-00" required></label><label>Password<input name="pw" type="password" autocomplete="current-password" autocapitalize="none" required></label><label class="tog"><input type="checkbox" name="see"> Show password</label><p class="msg warn" role="alert"></p><button class="btn rec" data-go>Sign in</button></form><p class="testnote">Forgot your password? How dare you?</p>`;
 function bindForm(f){
  const say=t=>f.querySelector('[role=alert]').textContent=t,go=f.querySelector('[data-go]');
  f.see.onchange=()=>f.pw.type=f.see.checked?'text':'password';
