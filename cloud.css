@@ -19,7 +19,7 @@
 .acd form input:not([type=checkbox]){font:inherit;font-weight:400;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
 .acd form .msg{margin:0}.acd form .btns{margin:0}
 #cNames:focus-within{outline:3px solid var(--you);outline-offset:2px}
-.nm{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;width:160px}
+.cls .nm{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;width:160px}
 .pw{font-family:ui-monospace,Menlo,monospace;min-width:10ch}.bar.names{margin:-8px 0 0}
 #cT .cls th:first-child{position:sticky;left:0;background:var(--bg);padding-right:16px;z-index:1}
 .gate body>:not(#gate){display:none!important}

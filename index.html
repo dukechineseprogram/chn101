@@ -359,7 +359,7 @@ let practiced=store.get('practiced',{});   // {weekId:{wordId:time}}
 let tries=store.get('tries',{});             // {weekId:录音总次数}
 let bank=store.get('bank',[]);
 let finals=store.get('finals',{});         // {weekId:{at,dur,no}}，最近一次录的 Final reading
-let showMeaning=store.get('meaning',true),showBankCurve=store.get('bankCurve',false),student=store.get('name','')||(cloud.user?.role==='student'?cloud.user.id:'');
+let showMeaning=store.get('meaning',true),showBankCurve=store.get('bankCurve',false),student=cloud.user?.id??'';
 let week=store.get('week','py1'),cur=null,view='lessons';
 const mine={};      // 这次打开网页录下的音：{wordId:{url,contour}}，不上传
 const $=id=>document.getElementById(id);
@@ -614,13 +614,13 @@ function bindCard(w,ids,wk){
 const doneCount=wk=>wk.words.filter(id=>isDone(wk.id,id)).length,allDone=wk=>doneCount(wk)===wk.words.length;
 const fmtWhen=t=>new Date(t).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
 const goRecord=()=>$('record')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
-const nameInput=()=>`<input id="stName" value="${esc(student)}" placeholder="Type your name" autocomplete="name" aria-label="Your name">`;
+const nameInput=()=>`<b>${esc(student)}</b>`;
 const recordTip=()=>student.trim()?'Take a screenshot of this box and submit it to Canvas.':'Type your name first, then take a screenshot of this box.';
 function recordHtml(wk){
  if(!allDone(wk))return '';
  const n=wk.words.length,ts=wk.words.map(id=>practiced[wk.id][id]),f=finals[wk.id];
  return `<section class="record${student.trim()?'':' noname'}" id="record"><h2>✓ Practice complete</h2>
-  <dl><dt>Name</dt><dd>${nameInput()}</dd>
+  <dl><dt>Account</dt><dd>${nameInput()}</dd>
   <dt>Lesson</dt><dd>${esc(wk.title)}${wk.sub?'<br>'+esc(wk.sub):''}</dd>
   <dt>Words practiced</dt><dd>${n}/${n}</dd>
   <dt>Total recordings</dt><dd>${Math.max(tries[wk.id]??0,n)}</dd>
@@ -646,7 +646,7 @@ function finalHtml(wk){
  const show=view==='oral'||showMeaning;   // Oral Assignments 頁一定有圖；課程頁跟著 Show meanings
  return `<section class="final"><h2>${view==='oral'?esc(partName(wk))+(wk.assign?' Practice Assignment':''):finName(wk)}</h2><p>${esc(wk.final)} <b>Please submit your recording on Canvas.</b></p>
  ${n<ids.length?`<p class="hint">${view==='oral'?'<a href="#lessons">Practice the words</a>':'Practice the words'} first, or record now if you are ready. ${n}/${ids.length} practiced.</p>`:''}
- ${n<ids.length||view==='oral'?`<p class="nm">Your name (used in the MP3 file name): ${nameInput()}</p>`:''}
+ ${n<ids.length||view==='oral'?`<p class="nm">Your account (used in the MP3 file name): ${nameInput()}</p>`:''}
  <div><ol class="asg">${(wk.assign??ids.map(id=>[byId[id].p,byId[id].en,PICS.has(id)?id:'',byId[id].h])).map(([p,en,pic,hz])=>`<li>${show&&pic?`<img src="${picSrc(pic)}" alt="" width="240" height="160" loading="lazy">`:''}${hz?`<b class="hz">${esc(hz)}</b>`:''}<${hz?'i':'b'} class="py">${esc(p)}</${hz?'i':'b'}>${show?`<span>${esc(en)}</span>`:''}</li>`).join('')}</ol>
  <div class="btns recbar">
   <button class="btn rec" id="fRec">● ${l.length?'Record again':'Record'}</button>
@@ -707,7 +707,7 @@ function bindFinal(wk){
   const t=find(b.dataset.down);b.disabled=true;fm('Preparing MP3…');
   let blob,ext='mp3';
   try{blob=await mp3Blob(new Int16Array(await t.blob.arrayBuffer(),44),t.sr)}catch{blob=t.blob;ext='wav'}
-  const nm=(student||'student').replace(/[^\p{L}\p{N}]+/gu,'_'),fn=`${nm}_${wk.title.replace(' · ','_').replaceAll(' ','')}_${wk.assign?'practice_assignment':'oral_assignment'}_${t.no}.${ext}`;
+  const nm=(student||'student').replace(/[^\p{L}\p{N}-]+/gu,'_'),fn=`${nm}_${wk.title.replace(' · ','_').replaceAll(' ','')}_${wk.assign?'practice_assignment':'oral_assignment'}_${t.no}.${ext}`;
   if(onClaude){
    const no=m=>{b.disabled=false;fm(m)},d=await Promise.race([saver,new Promise(ok=>setTimeout(ok,10000,null))]);
    if(!d)return no('Downloading is not available in this view. Your recording is still on this page. Please tell your teacher.');
@@ -818,7 +818,7 @@ const HELP=`<div class="help"><h1>Help</h1><p class="msg" style="margin:0">How t
 <li>Dotted parts are filled in where the voice is too low and creaky to measure (common in the 3rd tone) or where a consonant breaks the sound.</li></ul>
 <h2>Completion record (for Canvas)</h2><ol>
 <li>Record every word in a part at least once. A green box called <b>Practice complete</b> then appears below the word card.</li>
-<li>Type your name in the box.</li>
+<li>Check that the box shows your account.</li>
 <li>Take a screenshot of the whole box and submit it to Canvas.</li></ol>
 <p>Use the same browser until you finish a part. Your progress is saved to your account, so you can change browsers or devices.</p>
 <h2>Oral Assignment (for Canvas)</h2><ol>
@@ -900,7 +900,7 @@ function route(){
  const work=(pySec!=='tones'&&document.querySelector('#app>.cx,#app>.tip,#app>.art'))||$('pyWork');   // 有發音部位圖就停在圖（和上面的說明），不跳到練習詞
  if(work&&sel&&work.getBoundingClientRect().top>innerHeight*.7)work.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-cloud.page={WEEKS,byId,partName,finName,fmtTime,fmtWhen,esc,busy:()=>!!rec||document.activeElement?.id==='stName',
+cloud.page={WEEKS,byId,partName,finName,fmtTime,fmtWhen,esc,busy:()=>!!rec,
  apply(s){({practiced,tries,finals,bank}=s)},redraw(){if(view!=='class'&&view!=='help')render()}};
 addEventListener('hashchange',route);
 route();cloud.start();
