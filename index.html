@@ -184,7 +184,7 @@ const L4=(...n)=>n.map(x=>typeof x==='number'?'L4-'+String(x).padStart(2,'0'):x)
 const L5=(...n)=>n.map(x=>typeof x==='number'?'L5-'+String(x).padStart(2,'0'):x);
 const L6=(...n)=>n.map(x=>typeof x==='number'?'L6-'+String(x).padStart(2,'0'):x);
 const L8=(...n)=>n.map(x=>typeof x==='number'?'L8-'+String(x).padStart(2,'0'):x);
-// Pinyin 1、2：不显示汉字，h 栏放老师给的拼音写法，例如 ǒ (wǒ)。assign 是这一课的 Practice Assignment（和学习内容不同）。
+// Pinyin 1、2：不显示汉字，h 栏放老师给的拼音写法，例如 ǒ (wǒ)。assign 是这一课的 Oral Assignment（和学习内容不同）。
 // model 是老师从头念到尾的示范，例如 model:'audio/model/py1.m4a'；没有写就不显示播放器。
 const LY=n=>ITEMS.filter(w=>w.lesson==='LY'+n).map(w=>w.id);
 const WEEKS=[
@@ -208,7 +208,7 @@ const WEEKS=[
  {id:'l8p1',title:'Lesson 8 · Part 1',sub:'School Life',words:L8(1,2,3,4,'P-137','P-073','P-082',5,6,7,8,'P-098',9,10,11,12,13,'P-110',14,15,'P-069',16,17,18),final:'Read every word below in order, at a natural pace. Pause briefly between words.'},
  {id:'l8n',title:'Lesson 8 · Narrative',sub:'School Life',words:L8(19,20,21,22,23,24,25,26,27,28,29,30,31),final:'Read every word below in order, at a natural pace. Pause briefly between words.'}
 ].filter(k=>/draft/.test(location.search)||k.soon||k.words.every(id=>!byId[id].noAudio));   // soon：可以先上线，缺的音显示 coming soon
-const partName=wk=>wk.title+(wk.sub?': '+wk.sub:''),finName=wk=>wk.assign?'Practice Assignment':'Oral Assignment';
+const partName=wk=>wk.title+(wk.sub?': '+wk.sub:''),finName=()=>'Oral Assignment';
 // 示范音还没齐的 Part 先不显示；网址加 ?draft 可以预览
 
 
@@ -649,7 +649,7 @@ function takesMsg(l){
 function finalHtml(wk){
  const ids=wk.words,n=doneCount(wk),l=takes[wk.id]??[];
  const show=view==='oral'||showMeaning;   // Oral Assignments 頁一定有圖；課程頁跟著 Show meanings
- return `<section class="final"><h2>${view==='oral'?esc(partName(wk))+(wk.assign?' Practice Assignment':''):finName(wk)}</h2><p>${esc(wk.final)} <b>Please submit your recording on Canvas.</b></p>
+ return `<section class="final"><h2>${view==='oral'?esc(partName(wk)):finName(wk)}</h2><p>${esc(wk.final)} <b>Please submit your recording on Canvas.</b></p>
  ${n<ids.length?`<p class="hint">${view==='oral'?'<a href="#lessons">Practice the words</a>':'Practice the words'} first, or record now if you are ready. ${n}/${ids.length} practiced.</p>`:''}
  ${n<ids.length||view==='oral'?`<p class="nm">Your account (used in the MP3 file name): ${nameInput()}</p>`:''}
  ${wk.model?`<div class="demo"><b id="demoT">Listen to your teacher first, then record.</b><audio id="fModel" controls preload="metadata" src="${wk.model}" aria-labelledby="demoT"></audio></div>`:''}
@@ -717,7 +717,7 @@ function bindFinal(wk){
   const t=find(b.dataset.down);b.disabled=true;fm('Preparing MP3…');
   let blob,ext='mp3';
   try{blob=await mp3Blob(new Int16Array(await t.blob.arrayBuffer(),44),t.sr)}catch{blob=t.blob;ext='wav'}
-  const nm=(student||'student').replace(/[^\p{L}\p{N}-]+/gu,'_'),fn=`${nm}_${wk.title.replace(' · ','_').replaceAll(' ','')}_${wk.assign?'practice_assignment':'oral_assignment'}_${t.no}.${ext}`;
+  const nm=(student||'student').replace(/[^\p{L}\p{N}-]+/gu,'_'),fn=`${nm}_${wk.title.replace(' · ','_').replaceAll(' ','')}_oral_assignment_${t.no}.${ext}`;
   if(onClaude){
    const no=m=>{b.disabled=false;fm(m)},d=await Promise.race([saver,new Promise(ok=>setTimeout(ok,10000,null))]);
    if(!d)return no('Downloading is not available in this view. Your recording is still on this page. Please tell your teacher.');
@@ -866,7 +866,7 @@ function render(){
  }
  const wk=W();
  if(view==='oral'){
-  app.innerHTML=`<h1>Oral Assignments</h1><p class="msg" style="margin:0">Practice assignments for Pinyin 1 and 2, and the oral assignment for every lesson. Choose a part, record it, then download the MP3.</p>
+  app.innerHTML=`<h1>Oral Assignments</h1><p class="msg" style="margin:0">Oral assignments for Pinyin 1 and 2 and every lesson. Choose a part, record it, then download the MP3.</p>
   <div class="bar"><div class="seg" role="group" aria-label="Lesson and part">${WEEKS.map(x=>`<button data-w="${x.id}" aria-pressed="${x.id===wk.id}">${esc(x.title)}${finals[x.id]?' <span class="ok" role="img" aria-label="recorded">✓</span>':''}</button>`).join('')}</div></div>
   <p class="estnote">✓ means you have recorded this part.</p>
   ${finalHtml(wk)}`;
